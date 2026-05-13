@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación - Gerencia de la Innovación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .glass-card { background: white; border: 1px solid #e2e8f0; }
+        .option-card { transition: all 0.2s ease; cursor: pointer; border: 2px solid #f1f5f9; }
+        .option-card:hover:not(.disabled) { border-color: #3b82f6; background-color: #eff6ff; }
+        .correct-answer { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534; }
+        .wrong-answer { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        .progress-bar { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        .animate-slide { animation: slideIn 0.3s ease-out forwards; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 2s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <div id="app-container" class="w-full max-w-4xl glass-card rounded-3xl shadow-2xl overflow-hidden mb-8">
+        <header class="bg-white border-b p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+            <img src="https://i.imgur.com/yyI6FWO.png" alt="Logo Comfamiliar" class="h-14 object-contain">
+            <div class="text-center md:text-right">
+                <h1 class="text-xl font-bold text-gray-800">Gerencia de la Innovación</h1>
+                <p class="text-xs text-blue-600 font-bold uppercase tracking-widest">Fundación Universitaria Comfamiliar</p>
+            </div>
+        </header>
+
+        <main id="main-content" class="p-6 md:p-10">
+            <!-- SECCIÓN: REGISTRO -->
+            <section id="section-login" class="space-y-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-extrabold text-gray-900">Registro de Estudiante</h2>
+                    <p class="text-gray-500 mt-2">Identifica tus datos para comenzar la evaluación aleatoria.</p>
+                </div>
+                <form id="student-form" class="max-w-2xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Documento de Identidad</label>
+                        <input type="number" id="studentId" required class="w-full p-4 border border-gray-300 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Ej: 12345678">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Nombres y Apellidos</label>
+                        <input type="text" id="studentName" required class="w-full p-4 border border-gray-300 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Nombre completo">
+                    </div>
+                    <div class="space-y-2 md:col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700">Correo Institucional</label>
+                        <input type="email" id="studentEmail" required class="w-full p-4 border border-gray-300 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="usuario@comfamiliar.edu.co">
+                    </div>
+                    <div class="md:col-span-2 pt-6">
+                        <button type="button" onclick="startTest()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-5 rounded-2xl shadow-xl hover:shadow-blue-200 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
+                            Iniciar Evaluación Aleatoria <i class="fas fa-random"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- SECCIÓN: TEST -->
+            <section id="section-test" class="hidden space-y-8">
+                <div class="flex items-center justify-between">
+                    <div class="flex flex-col">
+                        <span id="question-counter" class="text-sm font-bold text-blue-600 uppercase tracking-tighter">Pregunta 1 de 20</span>
+                        <span id="topic-tag" class="text-xs font-medium text-gray-400">Tema</span>
+                    </div>
+                    <div class="flex-1 h-3 bg-gray-100 rounded-full mx-6 overflow-hidden border border-gray-50">
+                        <div id="progress-indicator" class="progress-bar h-full bg-gradient-to-r from-blue-500 to-indigo-600 shadow-inner" style="width: 5%;"></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 font-mono font-bold bg-gray-50 px-3 py-1 rounded-lg">
+                        <i class="far fa-clock text-blue-500"></i>
+                        <span id="timer">00:00</span>
+                    </div>
+                </div>
+
+                <div id="question-container" class="space-y-8 animate-slide">
+                    <div class="flex justify-between items-start gap-6">
+                        <h3 id="question-text" class="text-2xl font-bold text-gray-800 leading-tight">Cargando pregunta...</h3>
+                        <button id="btn-hint" onclick="toggleHint()" class="flex-shrink-0 bg-amber-50 hover:bg-amber-100 text-amber-600 p-4 rounded-2xl transition-all shadow-sm group relative border border-amber-100" title="Ver guía pedagógica">
+                            <i class="fas fa-lightbulb text-xl"></i>
+                        </button>
+                    </div>
+
+                    <div id="hint-area" class="hidden bg-amber-50 border-l-8 border-amber-400 p-5 rounded-r-2xl shadow-sm">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i class="fas fa-university text-amber-500"></i>
+                            <p class="text-xs font-bold text-amber-700 uppercase tracking-widest">Guía Académica:</p>
+                        </div>
+                        <p id="hint-text" class="text-sm text-amber-900 leading-relaxed italic"></p>
+                    </div>
+
+                    <div id="options-container" class="grid grid-cols-1 gap-4">
+                        <!-- Opciones dinámicas -->
+                    </div>
+                </div>
+
+                <div id="feedback-area" class="hidden p-6 rounded-2xl border-l-8 mt-8 animate-slide shadow-lg">
+                    <div class="flex items-start gap-4">
+                        <div id="feedback-icon" class="text-2xl mt-1"></div>
+                        <div class="flex-1">
+                            <p id="feedback-message" class="text-lg font-bold mb-2"></p>
+                            <div class="bg-white bg-opacity-40 p-4 rounded-xl">
+                                <p id="feedback-explanation" class="text-sm leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-8 border-t border-gray-100">
+                    <p class="text-xs text-gray-400 flex items-center gap-2">
+                        <i class="fas fa-info-circle"></i> Respuesta definitiva una vez seleccionada.
+                    </p>
+                    <button id="btn-next" onclick="nextQuestion()" class="bg-gray-900 hover:bg-black text-white px-10 py-4 rounded-2xl font-bold transition-all disabled:opacity-30 flex items-center gap-3" disabled>
+                        Siguiente <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECCIÓN: ENVIANDO -->
+            <section id="section-sending" class="hidden py-20 text-center space-y-6">
+                <div class="flex justify-center"><div class="loader"></div></div>
+                <h2 class="text-2xl font-bold text-gray-800">Enviando respuestas...</h2>
+                <p class="text-gray-500">Sincronizando con el servidor de Comfamiliar.</p>
+            </section>
+
+            <!-- SECCIÓN: RESULTADOS FINALES -->
+            <section id="section-results" class="hidden text-center space-y-10 py-6">
+                <div class="space-y-4">
+                    <div class="inline-flex items-center justify-center w-20 h-20 bg-green-100 text-green-600 rounded-full text-4xl mb-4">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <h2 class="text-4xl font-extrabold text-gray-900">Evaluación Completa</h2>
+                    <p class="text-gray-500 text-lg">Tus resultados han sido enviados a la base de datos.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-xl flex flex-col items-center justify-center">
+                        <div id="result-circle" class="w-40 h-40 rounded-full border-[10px] flex flex-col items-center justify-center bg-gray-50 mb-4">
+                            <span id="result-score" class="text-5xl font-black text-gray-800">0/20</span>
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Aciertos</span>
+                        </div>
+                        <p id="performance-text" class="font-bold text-sm"></p>
+                    </div>
+
+                    <div class="bg-blue-600 text-white p-8 rounded-3xl shadow-xl text-left flex flex-col justify-center">
+                        <h4 class="font-black text-xl mb-4 border-b border-blue-400 pb-2">Comprobante</h4>
+                        <div class="space-y-3 text-sm">
+                            <p class="flex justify-between"><span>Estudiante:</span> <span id="res-name" class="font-bold"></span></p>
+                            <p class="flex justify-between"><span>ID:</span> <span id="res-id" class="font-bold"></span></p>
+                            <p class="flex justify-between"><span>Fecha:</span> <span id="res-date" class="font-bold"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzamSbF-4inftYkoh-PsMz9DVAk40qYsm2IXm9FtqlvRPM4KGOp5zG01IVxFpjD9aYNPw/exec"; 
+
+        const rawQuestions = [
+            // DESIGN THINKING
+            { t: "Design Thinking", q: "¿Cuál es el propósito fundamental de la fase 'Empatía'?", o: ["Vender el prototipo rápido", "Entender necesidades y motivaciones del usuario", "Definir costos de producción", "Evaluar riesgos financieros"], c: 1, h: "Se trata de observar y escuchar sin juzgar.", e: "La empatía permite descubrir necesidades que el usuario no siempre puede expresar verbalmente." },
+            { t: "Design Thinking", q: "La etapa de 'Idear' busca principalmente:", o: ["Elegir la primera opción viable", "Fomentar el pensamiento divergente y la cantidad", "Documentar fallos técnicos", "Reducir el equipo de trabajo"], c: 1, h: "Es la fase donde 'más es mejor'.", e: "En la ideación se suspende el juicio crítico para permitir que surjan soluciones disruptivas." },
+            { t: "Design Thinking", q: "¿Qué caracteriza a un buen prototipo?", o: ["Debe ser costoso y detallado", "Debe permitir aprender del feedback del usuario", "Debe ser el producto final de venta", "Solo puede ser digital"], c: 1, h: "Es algo que se hace para fallar rápido y barato.", e: "Un prototipo es una representación de la idea para validar hipótesis con usuarios reales." },
+            { t: "Design Thinking", q: "El 'Point of View' (POV) es el resultado de la fase de:", o: ["Ideación", "Definición", "Prototipado", "Testeo"], c: 1, h: "Donde se decide qué problema vamos a resolver.", e: "La definición sintetiza los hallazgos de la empatía en una declaración de problema accionable." },
+            { t: "Design Thinking", q: "¿Por qué se dice que el Design Thinking es 'no lineal'?", o: ["Porque no tiene orden", "Porque permite iterar y volver a fases previas", "Porque solo se usa en artes", "Porque es un proceso caótico"], c: 1, h: "Puedes retroceder si descubres algo nuevo en el testeo.", e: "La iteración permite corregir el rumbo basado en el aprendizaje continuo." },
+            
+            // KANBAN
+            { t: "Kanban", q: "¿Qué significa 'WIP' en la metodología Kanban?", o: ["Work in Progress", "Way in Power", "Weekly Innovation Plan", "Waiting in Priority"], c: 0, h: "Se refiere a lo que se está haciendo en este momento.", e: "El Work In Progress limita la cantidad de tareas abiertas para evitar cuellos de botella." },
+            { t: "Kanban", q: "El objetivo principal de limitar el WIP es:", o: ["Que los empleados trabajen menos", "Identificar cuellos de botella y mejorar el flujo", "Incrementar los costos", "Eliminar el tablero visual"], c: 1, h: "Si una columna se llena, el sistema se detiene.", e: "Al limitar el WIP, el equipo se enfoca en terminar tareas antes de empezar nuevas (Stop starting, start finishing)." },
+            { t: "Kanban", q: "¿Cuál es la función del 'Tablero Kanban'?", o: ["Solo decorar la oficina", "Visualizar el flujo de trabajo y dar transparencia", "Controlar los horarios de entrada", "Guardar archivos históricos"], c: 1, h: "Es una herramienta de comunicación visual.", e: "El tablero permite que cualquier persona del equipo entienda el estado actual del valor que se entrega." },
+            { t: "Kanban", q: "El 'Cycle Time' mide el tiempo que una tarea tarda en:", o: ["Entrar al buzón de sugerencias", "Ser procesada desde que inicia hasta que se termina", "Ser pagada por el cliente", "Ser ideada en una reunión"], c: 1, h: "Mide la velocidad interna del equipo.", e: "Es la métrica clave para entender cuánto tiempo toma realmente completar una unidad de trabajo." },
+            { t: "Kanban", q: "Kanban se basa en un sistema tipo:", o: ["Push (Empujar)", "Pull (Halar)", "Static (Estático)", "Random (Aleatorio)"], c: 1, h: "La demanda jala el trabajo según la capacidad.", e: "En el sistema Pull, el equipo 'hala' una nueva tarea solo cuando tiene capacidad disponible." },
+
+            // LEAN STARTUP
+            { t: "Lean Startup", q: "El ciclo fundamental de Lean Startup es:", o: ["Planear-Hacer-Verificar", "Crear-Medir-Aprender", "Vender-Cobrar-Gastar", "Analizar-Diseñar-Programar"], c: 1, h: "Es un bucle de retroalimentación constante.", e: "El objetivo es minimizar el tiempo total a través del ciclo para validar ideas rápido." },
+            { t: "Lean Startup", q: "¿Qué es un MVP (Producto Mínimo Viable)?", o: ["La versión más barata posible", "La versión que permite aprender con el menor esfuerzo", "Un prototipo que no funciona", "El producto final listo para el mercado global"], c: 1, h: "No es el producto más pequeño, sino el que más enseña.", e: "El MVP permite recolectar aprendizaje validado sobre los clientes con el mínimo esfuerzo." },
+            { t: "Lean Startup", q: "En el contexto de Lean, 'Pivotar' significa:", o: ["Cerrar el negocio", "Cambiar la estrategia manteniendo la visión original", "Vender la empresa a la competencia", "No cambiar nada pase lo que pase"], c: 1, h: "Es un cambio de dirección basado en lo aprendido.", e: "Un pivote es una corrección estructurada diseñada para probar una nueva hipótesis sobre el modelo." },
+            { t: "Lean Startup", q: "¿Qué es el 'Aprendizaje Validado'?", o: ["Lo que dice el jefe", "Conocimiento demostrado por experimentos reales con clientes", "Leer muchos libros de teoría", "Suponer que el cliente quiere el producto"], c: 1, h: "Son datos, no suposiciones.", e: "Se logra cuando los experimentos confirman o refutan las hipótesis del modelo de negocio." },
+            { t: "Lean Startup", q: "Las 'Métricas de Vanidad' son aquellas que:", o: ["Miden la rentabilidad real", "Se ven bien pero no ayudan a tomar decisiones", "Predicen el éxito futuro con exactitud", "Son obligatorias por ley"], c: 1, h: "Ejemplo: millones de descargas que no generan ingresos.", e: "Estas métricas no reflejan el crecimiento real ni el valor entregado al cliente." },
+
+            // GESTIÓN DEL CAMBIO
+            { t: "Gestión del Cambio", q: "Según Kotter, el primer paso para un cambio exitoso es:", o: ["Comprar nueva tecnología", "Crear sentido de urgencia", "Despedir a los resistentes", "Hacer una fiesta de lanzamiento"], c: 1, h: "Debes convencer a otros de que el cambio es necesario hoy.", e: "Sin urgencia, la gente prefiere mantener el status quo." },
+            { t: "Gestión del Cambio", q: "En el modelo ADKAR, la letra 'A' inicial significa:", o: ["Acción", "Awareness (Conciencia de la necesidad del cambio)", "Aceptación de costos", "Análisis de datos"], c: 1, h: "Primero hay que saber por qué cambiamos.", e: "El cambio personal requiere primero entender la razón detrás de la transformación organizacional." },
+            { t: "Gestión del Cambio", q: "¿Por qué son importantes las 'Victorias a Corto Plazo'?", o: ["Para gastar presupuesto", "Para generar confianza y neutralizar críticos", "Para terminar el proyecto antes", "No son importantes"], c: 1, h: "Pequeños éxitos que demuestran que vamos bien.", e: "Las victorias tempranas mantienen el impulso y silencian a los detractores del proceso." },
+            { t: "Gestión del Cambio", q: "La resistencia al cambio es un fenómeno:", o: ["Únicamente técnico", "Natural y psicológico", "Que solo ocurre en empresas viejas", "Que debe castigarse"], c: 1, h: "Es el cerebro protegiéndose de lo desconocido.", e: "Entender que la resistencia es natural permite al líder gestionarla con empatía y comunicación." },
+            { t: "Gestión del Cambio", q: "Anclar el cambio en la cultura significa:", o: ["Poner carteles en la pared", "Que los nuevos comportamientos sean la norma habitual", "Hacer reuniones obligatorias", "Escribirlo en los contratos"], c: 1, h: "Es cuando el cambio se vuelve 'nuestra forma de ser'.", e: "El cambio solo es sostenible si se integra en los valores y hábitos diarios del equipo." }
+        ];
+
+        let questions = []; // Se llenará al iniciar de forma aleatoria
+        let currentQuestion = 0;
+        let score = 0;
+        let userAnswers = [];
+        let timerInterval;
+        let seconds = 0;
+        let studentData = {};
+
+        // Helper para mezclar arrays (Fisher-Yates)
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startTest() {
+            const name = document.getElementById('studentName').value.trim();
+            const id = document.getElementById('studentId').value.trim();
+            const email = document.getElementById('studentEmail').value.trim();
+
+            if (!name || !id || !email) {
+                showToast("Completa tus datos", "error");
+                return;
+            }
+
+            studentData = { name, id, email };
+
+            // ALEATORIZACIÓN TOTAL
+            // 1. Mezclamos las preguntas
+            questions = shuffle([...rawQuestions]);
+            
+            // 2. Mezclamos las opciones dentro de cada pregunta
+            questions.forEach(q => {
+                const correctAnswerStr = q.o[q.c]; // Guardamos la respuesta correcta
+                q.o = shuffle([...q.o]); // Mezclamos opciones
+                q.c = q.o.indexOf(correctAnswerStr); // Re-indexamos la correcta
+            });
+
+            document.getElementById('section-login').classList.add('hidden');
+            document.getElementById('section-test').classList.remove('hidden');
+            
+            renderQuestion();
+            startTimer();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-counter').innerText = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+            document.getElementById('topic-tag').innerText = q.t;
+            document.getElementById('progress-indicator').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('hint-text').innerText = q.h;
+            document.getElementById('hint-area').classList.add('hidden');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.o.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = "option-card p-5 rounded-2xl flex items-center gap-4 bg-white shadow-sm font-semibold text-gray-700 border-2";
+                btn.innerHTML = `<span class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-black border border-blue-100">${String.fromCharCode(65 + idx)}</span> <span class="flex-1">${opt}</span>`;
+                btn.onclick = () => selectOption(idx);
+                container.appendChild(btn);
+            });
+
+            document.getElementById('btn-next').disabled = true;
+            document.getElementById('feedback-area').classList.add('hidden');
+            document.getElementById('btn-hint').classList.remove('hidden');
+        }
+
+        function toggleHint() {
+            document.getElementById('hint-area').classList.toggle('hidden');
+        }
+
+        function selectOption(index) {
+            const q = questions[currentQuestion];
+            const options = document.getElementById('options-container').children;
+            const isCorrect = (index === q.c);
+            
+            for(let opt of options) {
+                opt.onclick = null;
+                opt.classList.add('disabled');
+            }
+            
+            if(isCorrect) score++;
+            
+            options[index].classList.add(isCorrect ? 'correct-answer' : 'wrong-answer');
+            if(!isCorrect) options[q.c].classList.add('correct-answer');
+
+            userAnswers.push({
+                tema: q.t,
+                pregunta: q.q,
+                respuestaEstudiante: q.o[index],
+                respuestaCorrecta: q.o[q.c],
+                resultado: isCorrect ? "Correcto" : "Incorrecto"
+            });
+
+            showFeedback(isCorrect, q.e);
+            document.getElementById('btn-next').disabled = false;
+        }
+
+        function showFeedback(isCorrect, text) {
+            const area = document.getElementById('feedback-area');
+            const icon = document.getElementById('feedback-icon');
+            const msg = document.getElementById('feedback-message');
+            const expl = document.getElementById('feedback-explanation');
+
+            area.className = "p-6 rounded-2xl border-l-8 mt-8 animate-slide shadow-lg " + 
+                             (isCorrect ? "bg-green-50 border-green-500 text-green-800" : "bg-red-50 border-red-500 text-red-800");
+            
+            icon.innerHTML = isCorrect ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-info-circle"></i>';
+            msg.innerText = isCorrect ? "¡Respuesta Correcta!" : "Explicación Pedagógica:";
+            expl.innerText = text;
+            area.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if(currentQuestion < questions.length) {
+                renderQuestion();
+            } else {
+                processSubmission();
+            }
+        }
+
+        async function processSubmission() {
+            clearInterval(timerInterval);
+            document.getElementById('section-test').classList.add('hidden');
+            document.getElementById('section-sending').classList.remove('hidden');
+
+            const payload = {
+                timestamp: new Date().toLocaleString(),
+                studentId: studentData.id,
+                name: studentData.name,
+                email: studentData.email,
+                score: score,
+                totalQuestions: questions.length,
+                answers: JSON.stringify(userAnswers)
+            };
+
+            try {
+                await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    body: JSON.stringify(payload)
+                });
+                
+                setTimeout(() => finishTest(), 1500);
+            } catch (error) {
+                setTimeout(() => finishTest(), 1500);
+            }
+        }
+
+        function finishTest() {
+            document.getElementById('section-sending').classList.add('hidden');
+            document.getElementById('section-results').classList.remove('hidden');
+            
+            document.getElementById('result-score').innerText = `${score}/${questions.length}`;
+            document.getElementById('res-name').innerText = studentData.name;
+            document.getElementById('res-id').innerText = studentData.id;
+            document.getElementById('res-date').innerText = new Date().toLocaleString();
+
+            const perfText = document.getElementById('performance-text');
+            const percentage = (score / questions.length) * 100;
+
+            if(percentage >= 80) {
+                perfText.innerText = "Excelente dominio del tema";
+                perfText.className = "font-bold text-sm text-green-600 mt-2";
+            } else if (percentage >= 60) {
+                perfText.innerText = "Nivel aprobado";
+                perfText.className = "font-bold text-sm text-blue-600 mt-2";
+            } else {
+                perfText.innerText = "Se recomienda reforzar conceptos";
+                perfText.className = "font-bold text-sm text-red-600 mt-2";
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function showToast(msg, type) {
+            const t = document.createElement('div');
+            t.className = `fixed bottom-10 left-1/2 -translate-x-1/2 z-50 px-8 py-4 rounded-2xl shadow-xl text-white font-bold bg-red-600`;
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
